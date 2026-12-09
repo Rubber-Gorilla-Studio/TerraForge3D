@@ -31,8 +31,17 @@ set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REUIRED True)
 
 find_package( OpenGL REQUIRED )
-set(OPENSSL_USE_STATIC_LIBS TRUE)
-find_package(OpenSSL REQUIRED)
+# Wasteborne fork: OpenSSL only adds HTTPS downloads (DEM tiles, texture store) and
+# the MD5 in the about dialog. -DTF3D_WITH_OPENSSL=OFF builds without it, which is
+# how the Wasteborne pipeline builds the tool (no network features needed there).
+option(TF3D_WITH_OPENSSL "Build with OpenSSL (HTTPS downloads)" ON)
+if(TF3D_WITH_OPENSSL)
+    set(OPENSSL_USE_STATIC_LIBS TRUE)
+    find_package(OpenSSL REQUIRED)
+    add_compile_definitions(TF3D_WITH_OPENSSL=1)
+else()
+    add_compile_definitions(TF3D_WITH_OPENSSL=0)
+endif()
 
 set(TF3D_INCLUDE_DIRS
     ${CMAKE_CURRENT_SOURCE_DIR}/TerraForge3D/include
@@ -124,8 +133,10 @@ if(APPLE)
     target_link_libraries(${EXECUTABLE_NAME} "-framework Security")
 endif()
 
-target_link_libraries(${EXECUTABLE_NAME} OpenSSL::SSL)
-target_link_libraries(${EXECUTABLE_NAME} OpenSSL::Crypto)
+if(TF3D_WITH_OPENSSL)
+    target_link_libraries(${EXECUTABLE_NAME} OpenSSL::SSL)
+    target_link_libraries(${EXECUTABLE_NAME} OpenSSL::Crypto)
+endif()
 target_link_libraries(${EXECUTABLE_NAME} fmt::fmt)
 target_link_libraries(${EXECUTABLE_NAME} webp)
 

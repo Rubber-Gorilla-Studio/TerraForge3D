@@ -1,6 +1,8 @@
 include_guard(GLOBAL)
 
-option(TF3D_ENABLE_API "Enable the optional TerraForge3D REST API" OFF)
+# Wasteborne fork: the REST API is the integration surface for Godot tooling and AI
+# assistants, so it builds by default. It still only listens when enabled in the app.
+option(TF3D_ENABLE_API "Enable the optional TerraForge3D REST API" ON)
 
 function(tf3d_configure_api executable_name)
     if(NOT TF3D_ENABLE_API)

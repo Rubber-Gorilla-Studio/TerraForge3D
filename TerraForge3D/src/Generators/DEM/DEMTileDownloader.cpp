@@ -1,4 +1,6 @@
+#if defined(TF3D_WITH_OPENSSL) && TF3D_WITH_OPENSSL
 #define CPPHTTPLIB_OPENSSL_SUPPORT
+#endif
 #include <filesystem>
 #include <fmt/format.h>
 #include <fstream>
