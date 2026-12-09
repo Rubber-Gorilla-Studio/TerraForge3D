@@ -1,0 +1,59 @@
+{
+  "$include": "Common/Operation.json",
+  "Name": "tf3d.export.wasteborne",
+  "Method": "POST",
+  "Path": "/api/v1/export/wasteborne",
+  "Title": "Export for Wasteborne (Cinderforge/Godot)",
+  "Description": "Export the current heightfield as a little-endian RAW16 heightmap plus a .terraforge.json sidecar that Wasteborne's import_terraforge.gd consumes. FieldMin/FieldMax fix the normalization (field units are treated as metres); without them the field's observed minimum/maximum are used, which is wrong for tiles that must agree with each other. Kind 'tile' additionally requires Biome and a 2^n + 1 resolution. Request generation first and wait for it to finish; this exports the heightfield as it stands.",
+  "InputSchema": {
+    "$include": "Common/Object.json",
+    "properties": {
+      "OutputDir": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Folder to write into; created when missing."
+      },
+      "Name": {
+        "type": "string",
+        "minLength": 1,
+        "description": "File stem for <Name>.r16 and <Name>.terraforge.json. Letters, digits, '_' and '-' only."
+      },
+      "Kind": {
+        "type": "string",
+        "enum": ["map", "tile"],
+        "description": "'map' for one whole terrain, 'tile' for one tile of a seeded tile library. Defaults to 'map'."
+      },
+      "Biome": {
+        "type": "string",
+        "description": "Biome name of the tile (required for Kind 'tile')."
+      },
+      "Variant": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Tile variant index within its biome. Defaults to 0."
+      },
+      "FieldMin": {
+        "type": "number",
+        "description": "Field value that maps to sample 0 (metres in Wasteborne). Defaults to the field minimum."
+      },
+      "FieldMax": {
+        "type": "number",
+        "description": "Field value that maps to sample 65535 (metres in Wasteborne). Defaults to the field maximum."
+      },
+      "WorldM": {
+        "type": "number",
+        "description": "Metres the export spans, recorded in the sidecar. Defaults to 8192 for a map, 512 for a tile."
+      }
+    },
+    "required": [
+      "OutputDir",
+      "Name"
+    ]
+  },
+  "Annotations": {
+    "readOnlyHint": false
+  },
+  "Flags": [
+    "None"
+  ]
+}

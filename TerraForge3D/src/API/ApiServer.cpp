@@ -3,6 +3,7 @@
 #include <httplib.h>
 
 #include "API/Operations/CoreOperations.h"
+#include "API/Operations/ExportOperations.h"
 #include "API/Operations/GenerationGraphOperations.h"
 #include "API/Operations/GenerationOperations.h"
 #include "API/Operations/GenerationSettingsOperations.h"
@@ -599,6 +600,7 @@ namespace tf3d::api
         RegisterMaskOperations(operations, applicationState);
         RegisterViewportOperations(operations, applicationState);
         RegisterSceneOperations(operations, applicationState);
+        RegisterExportOperations(operations, applicationState);
         operationRegistryComplete = ValidateOperationInventory(operations);
     }
 

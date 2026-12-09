@@ -1,4 +1,6 @@
+#if defined(TF3D_WITH_OPENSSL) && TF3D_WITH_OPENSSL
 #define CPPHTTPLIB_OPENSSL_SUPPORT
+#endif
 #include "Utils/Utils.h"
 #include <array>
 #include <cctype>
@@ -11,8 +13,10 @@
 #include <iostream>
 #include <initializer_list>
 #include <nlohmann/json.hpp>
+#if defined(TF3D_WITH_OPENSSL) && TF3D_WITH_OPENSSL
 #include <openssl/md5.h>
 #include <openssl/sha.h>
+#endif
 #include <sys/stat.h>
 #ifdef _WIN32
 #include <io.h>
@@ -172,7 +176,8 @@ namespace tf3d::utils
 #define MAX_PATH PATH_MAX
 #else
 #include <Commdlg.h>
-#include <atlstr.h>
+// Wasteborne fork: no <atlstr.h>. ATL is an optional MSVC component and its only
+// use here was a commented-out CopyFileW(CString(...)) line below.
 #include <shellapi.h>
 #include <windows.h>
 #endif
@@ -565,9 +570,27 @@ namespace tf3d::utils
     {
         int size            = 1;
         unsigned char *data = (unsigned char *)ReadBinaryFile(path, &size);
+#if defined(TF3D_WITH_OPENSSL) && TF3D_WITH_OPENSSL
         unsigned char hash[MD5_DIGEST_LENGTH];
         MD5(data, size, hash);
         Hash resultHash(hash, MD5_DIGEST_LENGTH);
+#else
+        // No OpenSSL: the only caller shows this digest in the about dialog, so a
+        // stable FNV-1a fingerprint (two lanes, same 16 bytes) stands in for MD5.
+        unsigned char hash[16] = {};
+        if (data != nullptr && size > 0) {
+            uint64_t a = 14695981039346656037ull, b = 1099511628211ull;
+            for (int i = 0; i < size; ++i) {
+                a = (a ^ data[i]) * 1099511628211ull;
+                b = (b ^ uint64_t(data[i]) * 0x9E3779B1ull) * 1099511628211ull;
+            }
+            for (int i = 0; i < 8; ++i) {
+                hash[i]     = static_cast<unsigned char>(a >> (8 * i));
+                hash[i + 8] = static_cast<unsigned char>(b >> (8 * i));
+            }
+        }
+        Hash resultHash(hash, 16);
+#endif
         delete[] data;
         return resultHash;
     }
@@ -617,7 +640,8 @@ namespace tf3d::utils
         char szValueCurrent[1000];
         DWORD dwType;
         DWORD dwSize     = sizeof(szValueCurrent);
-        int iRC          = RegGetValue(hkeyHive, CA2CT(pszVar), NULL, RRF_RT_ANY, &dwType, szValueCurrent, &dwSize);
+        // Wasteborne fork: explicit ANSI API instead of ATL's CA2CT (pszVar is ANSI).
+        int iRC          = RegGetValueA(hkeyHive, pszVar, NULL, RRF_RT_ANY, &dwType, szValueCurrent, &dwSize);
         bool bDidntExist = iRC == ERROR_FILE_NOT_FOUND;
 
         if (iRC != ERROR_SUCCESS && !bDidntExist) {
@@ -636,7 +660,7 @@ namespace tf3d::utils
         }
 
         DWORD dwDisposition;
-        iRC = RegCreateKeyEx(hkeyHive, CA2CT(pszVar), 0, 0, 0, KEY_ALL_ACCESS, NULL, &hkey, &dwDisposition);
+        iRC = RegCreateKeyExA(hkeyHive, pszVar, 0, 0, 0, KEY_ALL_ACCESS, NULL, &hkey, &dwDisposition);
 
         if (iRC != ERROR_SUCCESS) {
             TF3D_LOG_ERROR("RegSetValue failed for '{}': {}", pszVar, strerror(iRC));
